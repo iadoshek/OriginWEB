@@ -1,0 +1,157 @@
+#lockScreen {
+    position: absolute;
+    display: none;
+    height: 100%;
+    width: 100%;
+    z-index: 1000;
+    transition: opacity calc(0.42s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        transform calc(0.42s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Smooth OLED blackout fade when entering/exiting AOD */
+#wallpaperLock {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transition: opacity calc(0.46s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+#wallpaperLock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.phone.off #wallpaperLock::before {
+    opacity: 1;
+}
+#wallpaperLock #imageForWallpaperLock {
+    transition: width calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        height calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        bottom calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        translate calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        scale calc(0.62s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        filter calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.phone.off #wallpaperLock #imageForWallpaperLock {
+    filter: brightness(0.62) saturate(0.85);
+}
+.phone.off .lockContent {
+    filter: brightness(1.6);
+}
+#lockScreen .bottomBtn,
+#statusBar {
+    transition: opacity calc(0.4s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lockContent {
+    position: absolute;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    top: 100px;
+    color: color-mix(in oklab, var(--bg-colorLockClock), #00000000 var(--bg-opacityLockClock));
+    font-family: var(--bg-fontLockClock);
+    transition: transform calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        translate calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        scale calc(0.58s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.42s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        filter calc(0.56s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        display calc(0.58s * var(--bg-speedAnimation)) allow-discrete;
+    translate: var(--bg-lockClockTranslate);
+    scale: var(--bg-scaleLockContent);
+}
+.lockContent div {
+    display: flex;
+    flex-direction: column;
+    transition: transform calc(0.34s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.22s * var(--bg-speedAnimation)) ease;
+}
+.lockContent[data-posclock="center"] div {
+    align-items: center;
+}
+.lockContent[data-posclock="left"] div {
+    align-items: start;
+    transform: translateX(10px);
+}
+.lockContent[data-posclock="right"] div {
+    align-items: end;
+    transform: translateX(-10px);
+}
+.lockClock {
+    font-size: 100px;
+    font-weight: var(--bg-fontWeightLockClock);
+    font-style: normal;
+    /*-webkit-text-stroke: 1px rgba(255, 255, 255, 0.8);*/
+}
+.dateMain {
+    font-size: 20px;
+}
+
+#lockScreen .bottomBtn {
+    position: absolute;
+    display: flex;
+    bottom: 0px;
+    width: calc(100% - 20px);
+    padding: 10px;
+    gap: calc(100% - 80px);
+}
+#lockScreen .bottomBtn .circle {
+    display: flex;
+    height: 40px;
+    width: 40px;
+    border-radius: 50%;
+    background-color: #ffffff00;
+    flex: 0 0 auto;
+    justify-content: center;
+    align-items: center;
+    transition: scale calc(0.1s * var(--bg-speedAnimation));
+    cursor: pointer;
+}
+#lockScreen .bottomBtn .circle:active {
+    transition: scale calc(0.3s * var(--bg-speedAnimation)) cubic-bezier(0.66, 0, 0.58, 1);
+    scale: 1.2;
+}
+#lockScreen .bottomBtn .circle svg {
+    height: 20px;
+    width: 20px;
+    fill: white;
+}
+
+.fingerBtn {
+    position: absolute;
+    height: 55px;
+    width: 85px;
+    border-radius: 50%;
+    bottom: 100px;
+    left: 50%;
+    translate: -50%;
+    cursor: pointer;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 4;
+}
+.ani_fingerprint {
+    scale: 2.5;
+}
+
+#scaleForOff {
+    transition: transform calc(0.3s * var(--bg-speedAnimation));
+    transform-origin: center;
+    height: 100%;
+    width: 100%;
+    z-index: 3;
+}
+#phone.off #scaleForOff {
+    transform: scale(0.98);
+}
+#phone.off .lockContent div {
+    transform: none;
+}

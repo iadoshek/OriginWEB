@@ -1,0 +1,813 @@
+/* =====================================================================
+   Authentic OriginOS Folders
+   - 1x1: exact .iconApp footprint, radius & label baseline; 3x3 mini grid
+   - 2x2 Large Folder: 3x3 grid of crisp square icons (direct tap launches
+     app; empty glass space / cluster / label opens full-screen folder)
+   - 2x1 / 1x2: 3x2 / 2x3 compact frosted pills
+   - Long-press: blurred backdrop + sharp spotlight folder + ONLY the
+     clean white circular diagonal-split resize button (no corner boxes!)
+     + floating white context card (8 colors + action rows)
+   - Open/Close folder: smooth OriginOS bidirectional morph; folder glass
+     dissolves away into full-screen blurred wallpaper with zero card box
+     and reforms smoothly on close; NO "+/Еще" tile inside open folder
+   - Respects #phone.hideIconText for BOTH closed & open folder labels
+   - Participates in real unlockAnimWA (lock.js) via data-unlockt/a/s
+   ===================================================================== */
+
+.os-folder {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    cursor: pointer;
+    z-index: 9;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform calc(0.2s * var(--bg-speedAnimation)),
+        scale calc(0.12s * var(--bg-speedAnimation)),
+        opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.os-folder:active {
+    transform: scale(0.96);
+}
+
+.os-folder.ctx-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.os-folder.is-dragging {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: none !important;
+}
+
+.os-folder.no-fade {
+    transition: none !important;
+}
+
+.os-folder.no-fade .os-folder-surface {
+    transition: none !important;
+}
+
+/* Smoothly dissolve closed home-screen folder background when opened */
+.os-folder.is-opened {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+}
+
+.os-folder.is-opened .os-folder-surface {
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    transition: none;
+}
+
+/* Uniform translucent OriginOS frosted glass squircle */
+.os-folder-surface {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--bg-borderRadiusIcon, 17px);
+    background-color: var(--folder-bg, rgba(220, 228, 240, 0.56));
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    align-items: center;
+    justify-items: center;
+    transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#phone.darkMode .os-folder-surface {
+    background-color: var(--folder-bg-dark, rgba(42, 46, 56, 0.58));
+}
+
+/* 1x1 compact folder: crisp 3x3 micro-icon grid */
+.os-folder[data-fsize="1x1"] .os-folder-surface,
+.os-folder-spot[data-fsize="1x1"] .os-folder-surface,
+.os-folder-drag-ghost[data-fsize="1x1"] .os-folder-surface {
+    padding: 5.5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2.5px;
+}
+
+.os-folder-mini-ic {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 3.5px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: var(--ic-bg-size, var(--icon-bg-size, 120%));
+    pointer-events: none;
+}
+
+/* Exact match to native .iconApp label (identical baseline, font & hideIconText) */
+.os-folder-label {
+    all: unset;
+    position: absolute;
+    font-family: "Fredoka", "Noto Sans", sans-serif;
+    font-size: 12px;
+    text-align: center;
+    top: 100%;
+    left: 50%;
+    translate: -50%;
+    pointer-events: auto;
+    max-height: 24px;
+    width: calc(72px * (1 / (var(--bg-scaleIcon, 0.9) * var(--icon-scaleBPS, 1))));
+    transform: scale(var(--bg-scaleIconName, 0.85));
+    color: rgba(255, 255, 255, 0.92);
+    mix-blend-mode: difference;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#phone.hideIconText .os-folder-label,
+#phone.hideIconText .os-folder-item-name {
+    display: none !important;
+}
+
+/* Large 2x2 Folder: 3x3 grid of crisp square icons */
+.os-folder[data-fsize="2x2"] .os-folder-surface,
+.os-folder-spot[data-fsize="2x2"] .os-folder-surface,
+.os-folder-drag-ghost[data-fsize="2x2"] .os-folder-surface {
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.42);
+    padding: 7px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+
+/* 2x1 horizontal strip: 3 cols x 2 rows */
+.os-folder[data-fsize="2x1"] .os-folder-surface,
+.os-folder-spot[data-fsize="2x1"] .os-folder-surface,
+.os-folder-drag-ghost[data-fsize="2x1"] .os-folder-surface {
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.18);
+    padding: 7px 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 5px 7px;
+}
+
+/* 1x2 vertical strip: 2 cols x 3 rows */
+.os-folder[data-fsize="1x2"] .os-folder-surface,
+.os-folder-spot[data-fsize="1x2"] .os-folder-surface,
+.os-folder-drag-ghost[data-fsize="1x2"] .os-folder-surface {
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.18);
+    padding: 10px 7px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 7px 5px;
+}
+
+.os-folder-slot {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: var(--ic-bg-size, var(--icon-bg-size, 120%));
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.14s ease;
+    cursor: pointer;
+    touch-action: manipulation;
+    flex-shrink: 0;
+}
+
+.os-folder[data-fsize="2x1"] .os-folder-slot,
+.os-folder[data-fsize="1x2"] .os-folder-slot,
+.os-folder-spot[data-fsize="2x1"] .os-folder-slot,
+.os-folder-spot[data-fsize="1x2"] .os-folder-slot,
+.os-folder-drag-ghost[data-fsize="2x1"] .os-folder-slot,
+.os-folder-drag-ghost[data-fsize="1x2"] .os-folder-slot {
+    border-radius: 6px;
+}
+
+.os-folder-slot:active {
+    transform: scale(0.88);
+}
+
+/* Bottom-right 2x2 mini cluster (only when > capacity) */
+.os-folder-cluster {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    padding: 1.5px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    align-items: center;
+    justify-items: center;
+    cursor: pointer;
+}
+
+.os-folder-cluster .os-folder-mini-ic {
+    border-radius: 3px;
+}
+
+/* =====================================================================
+   Long-press Context Overlay (clean: ONLY resize handle + context menu!)
+   ===================================================================== */
+
+#osFolderCtxOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 940;
+    border-radius: var(--bg-borderRadiusPhone);
+    background: rgba(0, 0, 0, 0.14);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#osFolderCtxOverlay.open {
+    opacity: 1;
+    pointer-events: all;
+    backdrop-filter: blur(22px) saturate(122%);
+    -webkit-backdrop-filter: blur(22px) saturate(122%);
+}
+
+.os-folder-spot {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    cursor: grab;
+    touch-action: none;
+    transform-origin: center center;
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.22));
+}
+
+/* Floating dragged folder ghost & live grid drop-zone indicator */
+.os-folder-drag-ghost {
+    position: absolute;
+    z-index: 960;
+    pointer-events: none;
+    box-sizing: border-box;
+    transform-origin: center center;
+    will-change: transform;
+    filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.32));
+}
+
+.os-folder-drag-ghost .os-folder-surface {
+    width: 100%;
+    height: 100%;
+}
+
+.os-folder-drop-indicator {
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.15);
+    background: rgba(255, 255, 255, 0.24);
+    border: 1.5px solid rgba(255, 255, 255, 0.56);
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 4;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.os-folder-drop-indicator[data-fsize="2x2"] {
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.42);
+}
+
+.os-folder-drop-indicator.swap {
+    background: rgba(94, 162, 255, 0.24);
+    border-color: rgba(140, 190, 255, 0.72);
+}
+
+.os-folder-drop-indicator.blocked {
+    background: rgba(255, 88, 88, 0.22);
+    border-color: rgba(255, 118, 118, 0.72);
+}
+
+/* Frosted OriginOS folder preview ring when dragging an app onto another app or folder */
+.os-folder-merge-ring {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    box-sizing: border-box;
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 1.18);
+    background: rgba(220, 228, 240, 0.56);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    animation: osMergeRingPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#phone.darkMode .os-folder-merge-ring {
+    background: rgba(42, 46, 56, 0.62);
+    border-color: rgba(255, 255, 255, 0.38);
+}
+
+@keyframes osMergeRingPop {
+    from {
+        transform: scale(0.72);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.iconApp.os-folder-merge-target {
+    transform: scale(0.84) !important;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.os-folder.os-folder-merge-target {
+    transform: scale(1.08) !important;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.os-folder.os-folder-merge-target .os-folder-surface {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.72), 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+#osFolderCtxOverlay.open .os-folder-spot {
+    pointer-events: auto;
+}
+
+.os-folder-spot.resizing {
+    transition: none;
+}
+
+/* Iconic white circular corner diagonal-split resize button */
+.os-folder-resize-btn {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: nwse-resize;
+    touch-action: none;
+    z-index: 6;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.os-folder-resize-btn:active {
+    transform: scale(0.9);
+}
+
+.os-folder-resize-btn svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+}
+
+/* Floating white OriginOS context card */
+.os-folder-ctx-menu {
+    position: absolute;
+    width: 186px;
+    border-radius: 18px;
+    background: rgba(246, 248, 251, 0.96);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+    overflow: hidden;
+    transform-origin: bottom center;
+    transform: scale(0.88) translateY(8px);
+    opacity: 0;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    box-sizing: border-box;
+    z-index: 5;
+}
+
+#phone.darkMode .os-folder-ctx-menu {
+    background: rgba(44, 46, 52, 0.96);
+}
+
+#osFolderCtxOverlay.open .os-folder-ctx-menu {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+.os-fctx-colors {
+    padding: 12px 13px 11px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+#phone.darkMode .os-fctx-colors {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.os-fctx-head {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #20232a;
+    margin-bottom: 9px;
+}
+
+#phone.darkMode .os-fctx-head {
+    color: #f0f2f6;
+}
+
+.os-fctx-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px 10px;
+    justify-items: center;
+}
+
+.os-fctx-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    padding: 0;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.os-fctx-swatch:active {
+    transform: scale(0.88);
+}
+
+.os-fctx-swatch.active {
+    box-shadow: 0 0 0 2px #f6f8fb, 0 0 0 3.5px #1f74ff;
+}
+
+#phone.darkMode .os-fctx-swatch.active {
+    box-shadow: 0 0 0 2px #2c2e34, 0 0 0 3.5px #4e92ff;
+}
+
+.os-fctx-row {
+    width: 100%;
+    height: 36px;
+    padding: 0 13px;
+    border: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    background: transparent;
+    color: #1a1c22;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.12s ease;
+}
+
+.os-fctx-row:last-child {
+    border-bottom: none;
+}
+
+.os-fctx-row:active {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+#phone.darkMode .os-fctx-row {
+    color: #eef0f4;
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+#phone.darkMode .os-fctx-row:active {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.os-fctx-row svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    opacity: 0.85;
+}
+
+/* =====================================================================
+   REAL OriginOS Open Folder View (borderless over blurred wallpaper)
+   ===================================================================== */
+
+#osFolderOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 930;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    padding: 0 22px;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    opacity: 0;
+    pointer-events: none;
+    border-radius: var(--bg-borderRadiusPhone);
+    will-change: backdrop-filter, background-color;
+    transition: background-color var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#osFolderOverlay.open {
+    opacity: 1;
+    pointer-events: all;
+    background: rgba(0, 0, 0, 0.14);
+    backdrop-filter: blur(32px) saturate(135%);
+    -webkit-backdrop-filter: blur(32px) saturate(135%);
+}
+
+#phone.darkMode #osFolderOverlay.open {
+    background: rgba(10, 12, 18, 0.3);
+}
+
+/* Keep overlay opacity: 1 during close so panel isn't double-faded while morphing back! */
+#osFolderOverlay.closing {
+    opacity: 1;
+    pointer-events: none;
+    background: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px) saturate(100%);
+    -webkit-backdrop-filter: blur(0px) saturate(100%);
+    transition: background-color var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Left-aligned OriginOS folder title with focus pill + clear X button */
+.os-folder-title-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 4px 19px;
+    margin-left: 0;
+    margin-right: 0;
+    border-radius: 14px;
+    background: transparent;
+    transition: background-color 0.2s ease;
+}
+
+.os-folder-title-wrap.editing {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.os-folder-title-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-align: left;
+    padding: 2px 0;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.os-folder-title-clear {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.36);
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+}
+
+.os-folder-title-wrap.editing .os-folder-title-clear {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Completely borderless transparent container — icons float over blurred wallpaper.
+   Exact 2x geometry of the closed 2x2 folder so icons land within <0.3px on open/close! */
+.os-folder-panel {
+    position: relative;
+    width: 100%;
+    min-height: 232px;
+    max-height: 360px;
+    padding: 19px 19px;
+    box-sizing: border-box;
+    border-radius: 26px;
+    background-color: transparent;
+    overflow: hidden;
+    scrollbar-width: none;
+    transform-origin: center center;
+    will-change: transform;
+}
+
+.os-folder-panel.scrollable {
+    overflow-y: auto;
+}
+
+.os-folder-panel.morphing {
+    overflow: hidden !important;
+}
+
+.os-folder-panel::-webkit-scrollbar {
+    display: none;
+}
+
+.os-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-auto-rows: 72px;
+    justify-content: space-between;
+    row-gap: 0;
+    column-gap: 0;
+    align-items: start;
+    justify-items: center;
+}
+
+.os-folder-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 52px;
+    height: 72px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.os-folder-item-icon {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: var(--bg-borderRadiusIcon, 17px);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: var(--ic-bg-size, var(--icon-bg-size, 120%));
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.os-folder-item:active .os-folder-item-icon {
+    transform: scale(0.9);
+}
+
+.os-folder-item-name {
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.96);
+    max-width: 72px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    transform: scale(var(--bg-scaleIconName, 0.95));
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* In-overlay translucent app picker (opened from context menu "Добавить") */
+.os-folder-picker {
+    position: absolute;
+    inset: 0;
+    background: rgba(248, 249, 252, 0.96);
+    border-radius: 26px;
+    padding: 16px;
+    box-sizing: border-box;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 4;
+}
+
+#phone.darkMode .os-folder-picker {
+    background: rgba(38, 40, 46, 0.97);
+}
+
+.os-folder-picker.open {
+    display: flex;
+}
+
+.os-folder-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: #181a20;
+}
+
+#phone.darkMode .os-folder-picker-head {
+    color: #f2f4f8;
+}
+
+.os-folder-picker-close {
+    border: none;
+    background: rgba(0, 0, 0, 0.08);
+    color: #181a20;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#phone.darkMode .os-folder-picker-close {
+    background: rgba(255, 255, 255, 0.14);
+    color: #f2f4f8;
+}
+
+.os-folder-picker-grid {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 6px;
+    align-content: start;
+    justify-items: center;
+    scrollbar-width: none;
+}
+
+.os-folder-picker-grid .os-folder-item-name {
+    color: #1c1e24;
+    text-shadow: none;
+}
+
+#phone.darkMode .os-folder-picker-grid .os-folder-item-name {
+    color: #eef0f4;
+}
+
+/* Smooth launch layer above folder overlay */
+.app.of-launching {
+    z-index: 985 !important;
+    display: flex !important;
+    opacity: 1 !important;
+    overflow: hidden !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: 1 !important;
+    right: auto !important;
+    bottom: auto !important;
+    will-change: transform, border-radius;
+}
+
+#phone.folder-open #wallpaperHome {
+    transform: scale(1.04) translateZ(0);
+    transition: transform var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+}
+#phone.folder-closing #wallpaperHome {
+    transform: scale(1) translateZ(0);
+    transition: transform var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+}
+#phone.folder-open #allAppIconScreen:not(.open) {
+    transform: scale(0.94) translateZ(0);
+    opacity: 0.28;
+    pointer-events: none;
+    transition: transform var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+}
+#phone.folder-closing #allAppIconScreen:not(.open) {
+    transform: scale(1) translateZ(0);
+    opacity: 1;
+    transition: transform var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity var(--os-folder-dur, 0.32s) cubic-bezier(0.22, 1, 0.36, 1);
+}

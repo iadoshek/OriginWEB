@@ -1,0 +1,360 @@
+/* =====================================================================
+   Real OriginOS 5/6 Recent Apps (stacked card deck)
+   - Overlapping card stack fanning to the LEFT (matches reference shot)
+   - Tighter OriginOS corners (18px), soft real wallpaper blur
+   - App header: icon + title + ▾ menu chevron + 🔒 padlock when locked
+   - Pull DOWN on card to lock/unlock (Clear All skips locked apps!)
+   - Swipe UP on card to dismiss, swipe LEFT/RIGHT to flip through stack
+   ===================================================================== */
+
+#recentsOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 940;
+    border-radius: var(--bg-borderRadiusPhone);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(0px) saturate(100%);
+    -webkit-backdrop-filter: blur(0px) saturate(100%);
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.28s ease;
+}
+
+#recentsOverlay.open {
+    opacity: 1;
+    pointer-events: all;
+    background: rgba(20, 22, 30, 0.14);
+    backdrop-filter: blur(30px) saturate(132%);
+    -webkit-backdrop-filter: blur(30px) saturate(132%);
+}
+
+/* Full stage holding the overlapping 3D card deck */
+.rc-stage {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    overflow: hidden;
+}
+
+/* Each card positioned directly by smooth stack physics (index offset p) */
+.rc-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 192px;
+    margin-left: -96px;
+    margin-top: -222px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transform-origin: center center;
+    cursor: pointer;
+    will-change: transform, opacity;
+}
+
+.rc-card-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 2px;
+    min-width: 0;
+    transition: opacity 0.18s ease;
+}
+
+.rc-card-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: var(--icon-bg-size, 120%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.rc-card-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.96);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+.rc-card-chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: rgba(255, 255, 255, 0.9);
+    opacity: 0.9;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 50%;
+    transition: background-color 0.15s ease;
+}
+
+.rc-card-chevron:active {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.rc-card-lock {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    fill: rgba(255, 255, 255, 0.95);
+    display: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+}
+
+.rc-card.is-locked .rc-card-lock {
+    display: block;
+}
+
+/* Pull-down lock hint pill while dragging downward */
+.rc-lock-hint {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.rc-lock-hint.visible {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+.rc-lock-hint svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+}
+
+/* Tighter OriginOS card corner radius (~18px) & exact phone ratio */
+.rc-card-body {
+    position: relative;
+    width: 192px;
+    height: 416px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--bg-appbackground, #141518);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.rc-card-snap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    pointer-events: none;
+}
+
+/* The REAL live app DOM node docked straight inside its Recents card (zero clone!) */
+.app.rc-live-app {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    scale: 1 !important;
+    translate: none !important;
+    rotate: none !important;
+    border-radius: 0 !important;
+    opacity: 1 !important;
+    display: flex !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+    transform-origin: top left !important;
+    transition: none !important;
+}
+.app.rc-live-app .appDisplay {
+    display: flex !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+    transition: none !important;
+}
+
+.rc-card-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--bg-appbackground, #f5f5f7);
+}
+
+.rc-card-fallback-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: var(--icon-bg-size, 120%);
+}
+
+.rc-card-fallback-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--bg-color, #1c1c1e);
+    opacity: 0.7;
+}
+
+/* Dropdown menu triggered by chevron ▾ */
+.rc-menu {
+    position: absolute;
+    top: 28px;
+    left: 44px;
+    min-width: 112px;
+    padding: 5px;
+    border-radius: 14px;
+    background: rgba(248, 249, 252, 0.94);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.rc-menu.open {
+    display: flex;
+}
+
+.rc-menu-btn {
+    border: none;
+    background: transparent;
+    color: #16181f;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 9px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+}
+
+.rc-menu-btn:active {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.rc-menu-btn svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+    opacity: 0.82;
+}
+
+.rc-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 13.5px;
+    font-weight: 500;
+    pointer-events: none;
+}
+
+/* Exact circular light Clear All "×" button from OriginOS screenshot */
+.rc-clear-btn {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translate3d(-50%, 24px, 0) scale(0.76);
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(235, 236, 240, 0.92);
+    color: #1f2228;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+    z-index: 150;
+    padding: 0;
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease,
+        background-color 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#recentsOverlay.open .rc-clear-btn:not(.hidden) {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+.rc-clear-btn:active {
+    transform: translate3d(-50%, 0, 0) scale(0.9) !important;
+    background: #ffffff;
+}
+
+.rc-clear-btn svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    fill: none;
+}
+
+.rc-clear-btn.hidden {
+    opacity: 0 !important;
+    pointer-events: none;
+    transform: translate3d(-50%, 16px, 0) scale(0.72) !important;
+}
+
+.rc-morph-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 955;
+    overflow: hidden;
+    pointer-events: none;
+    transform-origin: top left;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    will-change: transform, border-radius, opacity;
+}
+
+#phone.recents-open #nav {
+    z-index: 960;
+}
+#phone.recents-open #wallpaperHome {
+    transform: scale(1.035) translateZ(0);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#phone.recents-open #allAppIconScreen:not(.open) {
+    opacity: 0.42;
+    transform: scale(0.95) translateZ(0);
+    transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}

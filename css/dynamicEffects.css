@@ -1,0 +1,1052 @@
+/* ======================================================
+   OriginWEB Dynamic Effects (OriginOS 5/6/7 inspired)
+   Strict compositor-only animations: transform + opacity
+   Zero permanent will-change, scoped contain: layout style
+   ====================================================== */
+
+/* Dynamic Material Modes */
+body.mat-realistic {
+    --liquid-blur: 10px;
+    --cc-blur: 16px;
+    --app-blur: 10px;
+    --bg-liquidOpacity: 6%;
+}
+body.mat-natural {
+    --liquid-blur: 6px;
+    --cc-blur: 12px;
+    --app-blur: 7px;
+    --bg-liquidOpacity: 14%;
+}
+body.mat-soft {
+    --liquid-blur: 14px;
+    --cc-blur: 18px;
+    --app-blur: 10px;
+    --bg-liquidOpacity: 22%;
+}
+body.mat-opaque {
+    --liquid-blur: 0px;
+    --cc-blur: 0px;
+    --app-blur: 0px;
+    --bg-liquidOpacity: 42%;
+}
+body.mat-opaque .liquid,
+body.mat-opaque #favApp,
+body.mat-opaque #blurAllApp,
+body.mat-opaque .sys.controlCenter::before {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Transition Speed Profiles (OriginOS 6 Efficient mode) */
+body.tr-efficient {
+    --bg-speedAnimation: 0.58;
+    --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+body.tr-instant {
+    --bg-speedAnimation: 0.06;
+    --ease-spring: linear;
+}
+body.tr-default {
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Spring vs Crisp easing */
+body.no-spring {
+    --ease-spring: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Screen On/Off style classes — keep translate/scale/display/filter intact so clock glides smoothly! */
+#phone.screenAnim-center #lockScreen .lockContent {
+    transition: translate calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        scale calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        transform calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        opacity calc(0.26s * var(--bg-speedAnimation)) ease,
+        filter calc(0.3s * var(--bg-speedAnimation)) ease,
+        display calc(0.38s * var(--bg-speedAnimation)) allow-discrete;
+}
+#phone.screenAnim-center.off #lockScreen .lockContent {
+    transform: scale(0.94);
+}
+#phone.screenAnim-top #lockScreen .lockContent {
+    transition: translate calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        scale calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        transform calc(0.38s * var(--bg-speedAnimation)) var(--ease-spring),
+        opacity calc(0.26s * var(--bg-speedAnimation)) ease,
+        filter calc(0.3s * var(--bg-speedAnimation)) ease,
+        display calc(0.38s * var(--bg-speedAnimation)) allow-discrete;
+}
+#phone.screenAnim-top.off #lockScreen .lockContent {
+    transform: translate3d(0, -12px, 0) scale(0.97);
+}
+#phone.screenAnim-instant #lockScreen .lockContent {
+    transition: opacity 0.04s linear !important;
+}
+
+/* Dynamic Glow — single reusable GPU-composited radial layer */
+#owDynamicGlow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 180px;
+    height: 180px;
+    margin-left: -90px;
+    margin-top: -90px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9996;
+    opacity: 0;
+    transform: translate3d(-999px, -999px, 0) scale(0.5);
+    background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(125, 211, 252, 0.18) 38%,
+        rgba(167, 139, 250, 0) 72%
+    );
+    transition: opacity 0.42s ease-out, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#owDynamicGlow.active {
+    opacity: 1;
+    transition: opacity 0.08s ease-out, transform 0.14s ease-out;
+}
+
+/* Tap Ripple — lightweight pooled water-droplet ring */
+.ow-ripple {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 56px;
+    height: 56px;
+    margin-left: -28px;
+    margin-top: -28px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9997;
+    opacity: 0;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 70%);
+    transform: translate3d(-999px, -999px, 0) scale(0.2);
+}
+.ow-ripple.play {
+    animation: owRipplePop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes owRipplePop {
+    0% {
+        opacity: 0.9;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(0.22);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(2.1);
+    }
+}
+
+/* Ambient Edge Light overlay (pre-painted gradient, animated via opacity ONLY) */
+#owAmbientEdge {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 9995;
+    opacity: 0;
+    border: 3px solid transparent;
+    background:
+        linear-gradient(transparent, transparent) padding-box,
+        conic-gradient(from 0deg, #38bdf8, #a78bfa, #f472b6, #fbbf24, #34d399, #38bdf8) border-box;
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    box-sizing: border-box;
+}
+#owAmbientEdge.pulse {
+    animation: owEdgePulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes owEdgePulse {
+    0% {
+        opacity: 0;
+        transform: scale(0.99);
+    }
+    20% {
+        opacity: 0.95;
+        transform: scale(1);
+    }
+    65% {
+        opacity: 0.8;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+/* Flash Charge Preview Overlay (pure transform + opacity) */
+#owChargePreview {
+    position: absolute;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: inherit;
+    background: rgba(6, 10, 18, 0.86);
+    color: #fff;
+    font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    cursor: pointer;
+}
+#owChargePreview.show {
+    display: flex;
+    opacity: 1;
+}
+.ow-charge-ring {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.ow-charge-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 4px solid transparent;
+    background:
+        linear-gradient(#060a12, #060a12) padding-box,
+        conic-gradient(from 0deg, #34d399, #38bdf8, #a78bfa, #34d399) border-box;
+    animation: owSpin 1.4s linear infinite;
+}
+.ow-charge-pct {
+    position: relative;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.ow-charge-label {
+    position: relative;
+    font-size: 10px;
+    font-weight: 700;
+    color: #6ee7b7;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.ow-charge-hint {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 6px;
+}
+@keyframes owSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Glint Sheen (welcome hero & preview card) */
+.ow-glint-host {
+    position: relative;
+    overflow: hidden;
+}
+.ow-glint-host::after {
+    content: "";
+    position: absolute;
+    top: -20%;
+    left: -60%;
+    width: 45%;
+    height: 140%;
+    pointer-events: none;
+    background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+}
+body.fx-glint .ow-glint-host::after {
+    opacity: 1;
+    animation: owGlintSweep 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes owGlintSweep {
+    0% {
+        transform: translate3d(-40%, 0, 0);
+    }
+    55%,
+    100% {
+        transform: translate3d(380%, 0, 0);
+    }
+}
+
+/* Dynamic Effects Settings Subpage UI */
+#app_SettingsAppDynamicEffects {
+    contain: layout style;
+}
+/* Multilingual rotating greeting pill on Welcome Screen */
+.setup-lang-hello {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: 0.04em;
+    min-height: 18px;
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.setup-lang-hello.swap {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+}
+
+/* Scoped will-change hygiene (never isolate #blurAllApp or backdrop-filter breaks in Chromium) */
+.setUpScreen,
+.setup-step,
+#blurAllApp,
+.sys.controlCenter::before {
+    will-change: auto;
+}
+.setUpScreen.open,
+.setUpScreen.closing,
+.setup-step.active,
+.sys.controlCenter.open::before {
+    will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ow-glint-host::after,
+    .setup-logo-ring,
+    .ow-charge-ring::before,
+    #owAmbientEdge.pulse,
+    .ow-ripple.play {
+        animation: none !important;
+    }
+}
+
+/* ========================================================
+   AOD Mini Preview (inside Settings → Always on display)
+   Mirrors lock.js allWallpaperOffStyle 0 / 1 / 2
+   ======================================================== */
+.aod-mini-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 0 8px;
+    width: 100%;
+}
+
+.aod-mini-phone {
+    position: relative;
+    width: 124px;
+    height: 228px;
+    border-radius: 26px;
+    background: #000;
+    border: 2.5px solid rgba(128, 128, 128, 0.35);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    transition: border-color 0.25s ease;
+}
+
+.aod-mini-wp {
+    position: absolute;
+    background-image: var(--bg-wallpaperLock);
+    background-size: cover;
+    background-position: center;
+    transition:
+        width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Style 1 (data-aod-style="0"): compact square centered near top */
+.aod-mini-phone[data-aod-style="0"] .aod-mini-wp {
+    width: 44%;
+    height: 24%;
+    top: 22%;
+    left: 28%;
+    border-radius: 10px;
+    opacity: 0.92;
+}
+.aod-mini-phone[data-aod-style="0"] .aod-mini-clock {
+    top: 52%;
+}
+
+/* Style 2 (data-aod-style="1"): rounded floating card near bottom */
+.aod-mini-phone[data-aod-style="1"] .aod-mini-wp {
+    width: 82%;
+    height: 50%;
+    bottom: 12px;
+    left: 9%;
+    border-radius: 16px;
+    opacity: 0.85;
+}
+.aod-mini-phone[data-aod-style="1"] .aod-mini-clock {
+    top: 24px;
+}
+
+/* Style 3 (data-aod-style="2"): fullscreen dimmed wallpaper */
+.aod-mini-phone[data-aod-style="2"] .aod-mini-wp {
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    border-radius: 0;
+    opacity: 0.42;
+    transform: scale(1.06);
+}
+.aod-mini-phone[data-aod-style="2"] .aod-mini-clock {
+    top: 30px;
+}
+
+.aod-mini-clock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #fff;
+    z-index: 2;
+    pointer-events: none;
+    transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.aod-mini-time {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    line-height: 1.05;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.aod-mini-date {
+    margin-top: 2px;
+    font-size: 8.5px;
+    opacity: 0.78;
+    letter-spacing: 0.2px;
+}
+
+.aod-mini-off-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.aod-mini-phone.aod-is-off .aod-mini-wp,
+.aod-mini-phone.aod-is-off .aod-mini-clock {
+    opacity: 0 !important;
+}
+.aod-mini-phone.aod-is-off .aod-mini-off-label {
+    opacity: 1;
+}
+
+.aod-mini-caption {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--bg-color);
+    opacity: 0.65;
+}
+
+/* ========================================================
+   Phone Color Offline Preview Stage (behind live 3D iframe)
+   ======================================================== */
+.phone-color-stage {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.phone-color-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pcf-body {
+    --pcf-color: #535353;
+    position: relative;
+    width: 146px;
+    height: 292px;
+    border-radius: 30px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--pcf-color) 92%, #fff 16%), var(--pcf-color) 52%, color-mix(in srgb, var(--pcf-color) 82%, #000 22%));
+    box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.35),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.28),
+        0 20px 44px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background 0.35s ease;
+}
+
+.pcf-camera-ring {
+    margin-top: 30px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #2b2c30, #121214 70%);
+    border: 3px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48), inset 0 0 10px rgba(0, 0, 0, 0.7);
+    position: relative;
+}
+
+.pcf-lens {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #324a72, #0d121a 68%);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+}
+.pcf-lens.l1 { top: 12px; left: 12px; }
+.pcf-lens.l2 { top: 12px; right: 12px; }
+.pcf-lens.l3 { bottom: 12px; left: 12px; }
+.pcf-lens.l4 { bottom: 12px; right: 12px; }
+
+.pcf-brand {
+    margin-top: auto;
+    margin-bottom: 34px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.pcf-note {
+    position: absolute;
+    bottom: -24px;
+    width: 220px;
+    text-align: center;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.42);
+}
+
+/* ========================================================
+   Deep Animation Bezier Card (exact modal-card style)
+   ======================================================== */
+#app_SettingsAppDeepAnimation {
+    contain: layout style;
+}
+
+.da-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    margin: 2px 0 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-color) 8%, transparent);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.da-tab {
+    border: none;
+    background: transparent;
+    color: color-mix(in srgb, var(--bg-color) 65%, transparent);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.da-tab.active {
+    background: var(--bg-backgroundSettings, #fff);
+    color: var(--bg-color);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.da-sheet-card {
+    background: #fff;
+    color: #111;
+    border-radius: 28px;
+    padding: 20px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.phone.darkMode .da-sheet-card {
+    background: #1c1c1e;
+    color: #f5f5f7;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.da-sheet-title {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    max-width: 240px;
+}
+
+.da-input-pill {
+    width: 100%;
+    background: #e5e5e7;
+    border-radius: 16px;
+    padding: 10px 14px 8px;
+    box-sizing: border-box;
+}
+
+.phone.darkMode .da-input-pill {
+    background: #2c2c2e;
+}
+
+.da-bezier-input {
+    width: 100%;
+    border: none;
+    border-bottom: 3px solid #6e6e73;
+    background: transparent;
+    color: #222;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 2px 0 4px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.phone.darkMode .da-bezier-input {
+    color: #f5f5f7;
+    border-bottom-color: #8e8e93;
+}
+
+.da-graph-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 260px;
+    background: #ededef;
+    border-radius: 22px;
+    padding: 8px;
+    box-sizing: border-box;
+    touch-action: none;
+}
+
+.phone.darkMode .da-graph-box {
+    background: #2a2a2d;
+}
+
+.da-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    user-select: none;
+}
+
+.da-grid-line {
+    stroke: #d4d4d8;
+    stroke-width: 1.2;
+}
+
+.phone.darkMode .da-grid-line {
+    stroke: #3f3f46;
+}
+
+.da-handle-line {
+    stroke: #8e8e93;
+    stroke-width: 2;
+}
+
+.da-curve-path {
+    fill: none;
+    stroke: #3b82f6;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+}
+
+.da-anchor {
+    fill: #71717a;
+    stroke: #fff;
+    stroke-width: 3;
+}
+
+.da-handle {
+    stroke: #fff;
+    stroke-width: 3;
+    cursor: grab;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+}
+
+.da-handle-p1 {
+    fill: #ef4444;
+}
+
+.da-handle-p2 {
+    fill: #22c55e;
+}
+
+.da-handle:active {
+    cursor: grabbing;
+}
+
+.da-submit-btn {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 2px solid #111;
+    background: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.phone.darkMode .da-submit-btn {
+    border-color: #f5f5f7;
+    background: transparent;
+    color: #f5f5f7;
+}
+
+.da-submit-btn:active {
+    transform: scale(0.98);
+    opacity: 0.85;
+}
+
+.da-cancel-btn {
+    border: none;
+    background: transparent;
+    color: #111;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 4px 12px 2px;
+    cursor: pointer;
+    opacity: 0.82;
+}
+
+.phone.darkMode .da-cancel-btn {
+    color: #f5f5f7;
+}
+
+.da-num {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--bg-color);
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Language check list */
+.lang-row-check {
+    margin-left: auto;
+    width: 18px;
+    height: 18px;
+    fill: #2f7cf6;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.settingsItem.active .lang-row-check {
+    opacity: 1;
+}
+
+/* Hidden system navigation background toggle */
+#nav.hiddenNavBg,
+#nav.hiddenNavBg .buttonStyle,
+.phone.hiddenNavBg #nav,
+.phone.hiddenNavBg #nav .buttonStyle {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+}
+
+/* ========================================================
+   OriginOS 6 Display & Brightness + Eye Comfort
+   ======================================================== */
+.disp-theme-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    padding: 0 8px;
+    box-sizing: border-box;
+}
+
+.disp-theme-card {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    cursor: pointer;
+    color: var(--bg-color);
+}
+
+.disp-mini-scr {
+    width: 100%;
+    max-width: 108px;
+    height: 156px;
+    border-radius: 18px;
+    padding: 12px 9px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s ease, transform 0.16s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.disp-theme-card.active .disp-mini-scr {
+    border-color: #2f7cf6;
+}
+
+.disp-theme-card:active .disp-mini-scr {
+    transform: scale(0.97);
+}
+
+.disp-mini-scr.light {
+    background: linear-gradient(160deg, #f4f6fb 0%, #e5e9f4 100%);
+}
+.disp-mini-scr.light .disp-mini-bar {
+    height: 14px;
+    width: 58%;
+    border-radius: 6px;
+    background: rgba(17, 24, 39, 0.14);
+    margin: 4px auto 6px;
+}
+.disp-mini-scr.light .disp-mini-card {
+    height: 36px;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.disp-mini-scr.light .disp-mini-card.short {
+    height: 22px;
+    width: 78%;
+}
+
+.disp-mini-scr.dark {
+    background: linear-gradient(160deg, #1b1d24 0%, #0e0f13 100%);
+}
+.disp-mini-scr.dark .disp-mini-bar {
+    height: 14px;
+    width: 58%;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.18);
+    margin: 4px auto 6px;
+}
+.disp-mini-scr.dark .disp-mini-card {
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.11);
+}
+.disp-mini-scr.dark .disp-mini-card.short {
+    height: 22px;
+    width: 78%;
+}
+
+.disp-theme-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--bg-color);
+}
+
+.disp-radio {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--bg-color) 32%, transparent);
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, border-width 0.2s ease;
+}
+
+.disp-theme-card.active .disp-radio {
+    border-color: #2f7cf6;
+    border-width: 5px;
+}
+
+/* Live warm eye-protection / color-temp / extra-dim overlay */
+#owDisplayTint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99985;
+    border-radius: inherit;
+    transition: background-color 0.22s ease, opacity 0.22s ease;
+    mix-blend-mode: multiply;
+    opacity: 0;
+}
+
+#owExtraDim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99986;
+    border-radius: inherit;
+    background: #000;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.phone.disp-bold-text #app_settings .settingsText,
+.phone.disp-bold-text #app_settings .contentName {
+    font-weight: 700 !important;
+}
+
+
+/* ========================================================
+   REAL LIQUID GLASS — Crystal Clear Optical Refraction
+   Clean transparent core, gentle curved edge lens bend,
+   razor-thin specular rim highlight, zero harsh artifacts.
+   NOTE: Normal mode keeps original passwordScreen.css 100%.
+   ======================================================== */
+
+/* Slightly soften passcode backdrop blur only when Real Liquid Glass is active */
+.phone.realLiquidGlass .passwordScreen {
+    background-color: rgba(0, 0, 0, 0.16) !important;
+    backdrop-filter: blur(3px) saturate(118%) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(118%) !important;
+}
+
+/* Shared crystal-clear liquid glass material (pills, cards, tiles, toast, preview) */
+.phone.realLiquidGlass .liquid:not(.hiddenBackground),
+.phone.realLiquidGlass .liquidPreview.liquid,
+.phone.realLiquidGlass .sys.controlCenter .item.liquid,
+.phone.realLiquidGlass .passwordScreen .bottomBtn.liquid,
+.phone.realLiquidGlass #systemToast.liquid {
+    background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.17) 0%,
+        rgba(255, 255, 255, 0.08) 50%,
+        rgba(255, 255, 255, 0.12) 100%
+    ) !important;
+    backdrop-filter: blur(2.5px) saturate(170%) brightness(1.06) !important;
+    -webkit-backdrop-filter: blur(2.5px) saturate(170%) brightness(1.06) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.62),
+        inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.18),
+        inset 1px 0 1px rgba(255, 255, 255, 0.18),
+        inset -1px 0 1px rgba(255, 255, 255, 0.12),
+        0 6px 20px rgba(0, 0, 0, 0.14) !important;
+}
+
+/* Chromium real optical edge refraction (single smooth displacement pass) */
+.phone.realLiquidGlass.hasSvgLens .liquid:not(.hiddenBackground),
+.phone.realLiquidGlass.hasSvgLens .liquidPreview.liquid,
+.phone.realLiquidGlass.hasSvgLens .sys.controlCenter .item.liquid,
+.phone.realLiquidGlass.hasSvgLens .passwordScreen .bottomBtn.liquid,
+.phone.realLiquidGlass.hasSvgLens #systemToast.liquid {
+    backdrop-filter: url(#real-lg-lens) blur(2px) saturate(175%) brightness(1.07) !important;
+    -webkit-backdrop-filter: url(#real-lg-lens) blur(2px) saturate(175%) brightness(1.07) !important;
+}
+
+/* Preserve hidden dock bar background */
+.phone.realLiquidGlass #favApp.hiddenBackground,
+.phone.realLiquidGlass .favApp.hiddenBackground {
+    background: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Circular passcode keypad buttons — ONLY in Real Liquid Glass mode */
+.phone.realLiquidGlass .passwordScreen .keypad button {
+    position: relative;
+    background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.08) 52%,
+        rgba(255, 255, 255, 0.14) 100%
+    ) !important;
+    backdrop-filter: blur(2px) saturate(175%) brightness(1.08) !important;
+    -webkit-backdrop-filter: blur(2px) saturate(175%) brightness(1.08) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow:
+        inset 0 1px 0.75px rgba(255, 255, 255, 0.65),
+        inset 0 -1px 0.75px rgba(255, 255, 255, 0.22),
+        inset 0 0 10px rgba(255, 255, 255, 0.06),
+        0 4px 16px rgba(0, 0, 0, 0.16) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.phone.realLiquidGlass.hasSvgLens .passwordScreen .keypad button {
+    backdrop-filter: url(#real-lg-lens-round) blur(1.4px) saturate(180%) brightness(1.08) !important;
+    -webkit-backdrop-filter: url(#real-lg-lens-round) blur(1.4px) saturate(180%) brightness(1.08) !important;
+}
+
+/* Razor-thin specular gradient rim on keypad circles & key pill surfaces */
+.phone.realLiquidGlass .passwordScreen .keypad button::before,
+.phone.realLiquidGlass .passwordScreen .bottomBtn::before,
+.phone.realLiquidGlass .liquidPreview.liquid::before,
+.phone.realLiquidGlass #systemToast.liquid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        138deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.18) 28%,
+        rgba(255, 255, 255, 0.04) 52%,
+        rgba(255, 255, 255, 0.14) 76%,
+        rgba(255, 255, 255, 0.44) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+}
+
+.phone.realLiquidGlass .passwordScreen .keypad button:active {
+    background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.48) 0%,
+        rgba(255, 255, 255, 0.32) 100%
+    ) !important;
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.8),
+        0 2px 10px rgba(0, 0, 0, 0.14) !important;
+}
+
+.phone.realLiquidGlass.computerMode .passwordScreen .keypad button::before {
+    border-radius: 15px;
+}
+
+/* Subtle top specular reflection without milky fill */
+.phone.realLiquidGlass .passwordScreen .bottomBtn,
+.phone.realLiquidGlass #systemToast.liquid,
+.phone.realLiquidGlass .liquidPreview.liquid {
+    overflow: hidden;
+}

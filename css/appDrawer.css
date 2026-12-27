@@ -1,0 +1,348 @@
+/* =====================================================================
+   OriginOS-style App Drawer (лента приложений) — matches reference shot
+   Slightly dark translucent frosted blur, NO "Комп" tab, A-Z rail
+   ===================================================================== */
+#allAppIconScreen,
+#horizontalScrollAppScreen {
+    touch-action: pan-x;
+}
+
+/* Single crisp frosted-glass blur layer directly on #appDrawer (visibly blurs icons + wallpaper behind it!) */
+#phone.drawer-open #wallpaperHome {
+    filter: brightness(0.78) !important;
+    transform: scale(1.04) translateZ(0);
+    transition: transform calc(0.28s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        filter calc(0.24s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#phone.drawer-open #allAppIconScreen:not(.open) {
+    opacity: 0.68 !important;
+    transform: scale(0.95) translateZ(0) !important;
+    transition: transform calc(0.28s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.22s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#phone.drawer-closing #allAppIconScreen:not(.open) {
+    transition: transform calc(0.26s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.22s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#appDrawer {
+    position: absolute;
+    inset: 0;
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: calc(var(--statusBar-height, 40px) + 6px) 0 18px;
+    border-radius: var(--bg-borderRadiusPhone);
+    background: rgba(16, 18, 26, 0.44);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    color: #ffffff;
+    font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform calc(0.32s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity calc(0.22s * var(--bg-speedAnimation)) cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#appDrawer.open {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: all;
+}
+
+#appDrawer.dragging {
+    transition: none !important;
+    pointer-events: all;
+}
+
+#phone.drawer-dragging #wallpaperHome,
+#phone.drawer-dragging #allAppIconScreen {
+    transition: none !important;
+}
+
+.app.ad-launching {
+    z-index: 980 !important;
+    display: flex !important;
+    opacity: 1 !important;
+    overflow: hidden !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: 1 !important;
+    right: auto !important;
+    bottom: auto !important;
+    will-change: transform, border-radius;
+}
+
+/* Header bar: "Приложения" + sort + settings gear (NO "Комп" tab) */
+.ad-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 8px;
+    flex-shrink: 0;
+}
+
+.ad-tab {
+    position: relative;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    padding-bottom: 5px;
+    line-height: 1.15;
+}
+
+.ad-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.5px;
+    border-radius: 2px;
+    background: #2f7dff;
+}
+
+.ad-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ad-icon-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.ad-icon-btn:active {
+    background: rgba(255, 255, 255, 0.14);
+    transform: scale(0.92);
+}
+
+.ad-icon-btn svg {
+    width: 19px;
+    height: 19px;
+    fill: currentColor;
+}
+
+.ad-icon-btn.desc svg {
+    transform: scaleY(-1);
+}
+
+/* Search bar matching reference */
+.ad-search-wrap {
+    padding: 2px 14px 10px;
+    flex-shrink: 0;
+}
+
+.ad-search-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    box-sizing: border-box;
+}
+
+.ad-search-box svg {
+    width: 15px;
+    height: 15px;
+    fill: rgba(255, 255, 255, 0.56);
+    flex-shrink: 0;
+}
+
+.ad-search-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-family: inherit;
+    padding: 0;
+}
+
+.ad-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.ad-search-clear {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ad-search-clear.visible {
+    display: flex;
+}
+
+/* Scrollable apps container */
+.ad-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px 22px 22px 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+}
+
+.ad-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.ad-section-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.94);
+    padding: 8px 4px 10px;
+    letter-spacing: -0.01em;
+}
+
+.ad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 4px;
+    padding-bottom: 10px;
+}
+
+.ad-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    min-width: 0;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.ad-item:active {
+    transform: scale(0.9);
+    opacity: 0.72;
+}
+
+.ad-item-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: calc(var(--bg-borderRadiusIcon, 17px) * 0.85);
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: var(--icon-bg-size, 120%) var(--icon-bg-size, 120%);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    flex-shrink: 0;
+}
+
+.ad-item-name {
+    width: 100%;
+    text-align: center;
+    font-size: 9.5px;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 1px;
+    box-sizing: border-box;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.ad-empty {
+    text-align: center;
+    padding: 28px 10px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Right-edge alphabet index rail */
+.ad-rail {
+    position: absolute;
+    right: 3px;
+    top: calc(var(--statusBar-height, 40px) + 84px);
+    bottom: 24px;
+    width: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 5;
+    padding: 2px 0;
+    box-sizing: border-box;
+    touch-action: none;
+}
+
+.ad-rail-letter {
+    font-size: 7.2px;
+    font-weight: 600;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.58);
+    width: 100%;
+    text-align: center;
+    cursor: pointer;
+    padding: 0.5px 0;
+    transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.ad-rail-letter.active {
+    color: #2f7dff;
+    transform: scale(1.35);
+}
+
+/* Brief bubble preview when dragging the alphabet rail */
+.ad-letter-toast {
+    position: absolute;
+    right: 26px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.85);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(47, 125, 255, 0.92);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 6;
+}
+
+.ad-letter-toast.show {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+}
